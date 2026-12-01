@@ -1,0 +1,30 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+build/
+dist/
+*.egg-info/
+.venv/
+venv/
+
+# --- 插件运行时文件 ---
+/cache/
+data/
+*.log
+
+# --- 【重要】本地配置含 Dev Token，绝不能提交 ---
+_conf.json
+*_config.json
+config.json
+.env
+
+# --- IDE ---
+.idea/
+.vscode/
+*.swp
+
+# --- 系统 ---
+.DS_Store
+Thumbs.db

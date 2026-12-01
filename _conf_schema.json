@@ -1,0 +1,21 @@
+{
+  "dev_token": {
+    "description": "DeluxeWiki Dev Token",
+    "type": "string",
+    "hint": "联系 DeluxeBOT 开发者「艾斯」(QQ 435570123) 申请。公开接口默认返回加密数据，携带 Dev Token 才返回明文 JSON。不填则无法使用插件。",
+    "obvious_hint": true,
+    "default": ""
+  },
+  "rank_limit": {
+    "description": "排行榜展示条数",
+    "type": "int",
+    "hint": "「鉴毛」无参数时展示的热度榜条数，接口单页固定返回 10 条",
+    "default": 10
+  },
+  "content_max_chars": {
+    "description": "词条正文最大字符数",
+    "type": "int",
+    "hint": "「随机词条」中正文截断长度，太长在群里刷屏",
+    "default": 320
+  }
+}
