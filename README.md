@@ -1,3 +1,32 @@
+# 🐍 本插件要求 Python >= 3.10 ｜ AstrBot >= 4.13.0, < 5
+
+# ⚠️ 装不上？先检查 Python 版本！Python 3.9 及以下无法运行 ⚠️
+
+> [!CAUTION]
+> ## 装不上先自查：Python 版本够不够？
+>
+> 本插件**要求 Python 3.10 或更高**。
+>
+> ```bash
+> python --version
+> ```
+>
+> 输出 `Python 3.10.x` / `3.11.x` / `3.12.x` / `3.13.x` 才可以。
+> 低于 3.10 请先升级 Python，**这不是插件的 bug**。
+
+> [!NOTE]
+> **补充事实（避免误解）**：AstrBot **本体**要求 **Python >= 3.12**
+> （见其 `pyproject.toml` 的 `requires-python`）。
+> 也就是说，只要你能正常跑起 AstrBot（4.13+），Python 版本**天然满足**本插件要求。
+>
+> 本插件代码使用 `from __future__ import annotations`，
+> 在 3.9 的语法层面其实可以解析；但**不保证运行时行为**，
+> 且 AstrBot 自身在低版本 Python 上也无法运行。
+>
+> **结论：跑不起来优先检查 AstrBot 版本和 Python 版本，两者都要达标。**
+
+---
+
 # DeluxeWiki 鉴毛 · astrbot_plugin_deluxewiki
 
 AstrBot 插件：查询 [DeluxeBOT](https://deluxebot.wingmark.cn) 的**每日鉴毛热度排行榜**与个人排名，
@@ -15,14 +44,65 @@ AstrBot 插件：查询 [DeluxeBOT](https://deluxebot.wingmark.cn) 的**每日�
 
 | 项 | 要求 |
 | --- | --- |
+| **Python** | **>= 3.10**（AstrBot 本体要求 >= 3.12，通常已满足） |
 | **AstrBot** | **>= 4.13.0, < 5**（`metadata.yaml` 中已声明 `astrbot_version`） |
-| Python | >= 3.10 |
 | 外部程序 | 无 |
 
 **为什么最低是 4.13.0？**
 本插件用 `StarTools.get_data_dir()` 把缓存存到 `data/plugin_data/`，
 该接口的 `plugin_name` 参数签名从 **v4.13.0** 起才与现行版本一致。
 同时也需要 `AstrBotConfig`（插件配置注入）来读取 Dev Token。
+
+---
+
+## 中国大陆网络：无法访问 GitHub 怎么办？
+
+如果你在国内，安装或更新插件时经常遇到 **下载超时 / 连接失败 / 拉取仓库失败**，
+可以配置 GitHub 加速。以下是 AstrBot 官方推荐的做法。
+
+### 方式一：使用 AstrBot 的「GitHub 加速地址」（推荐，官方方案）
+
+AstrBot 内置了代理配置项，设置后会作用于**插件市场、插件下载、AstrBot 升级**。
+
+1. 用管理员账号登录 AstrBot **WebUI**
+2. 进入 **设置 → 网络**
+3. 找到 **GitHub 加速地址（GitHub Proxy）**
+4. 填入加速服务地址，保存
+
+加速地址示例（第三方公益服务，**可用性随时可能变化，失效请自行更换**）：
+
+```text
+https://gh-proxy.com
+https://ghfast.top
+```
+
+> [!TIP]
+> 这些是社区公益代理，**不是官方服务**，随时可能失效或限流。
+> 如果失效，可以自己搭一个（下面方式二），只需 2 分钟。
+
+### 方式二：自建加速服务（最稳，官方文档方案）
+
+参考 AstrBot 官方文档 [自建 GitHub 加速服务](https://docs.astrbot.app/others/github-proxy.html)：
+
+1. Fork [lxfight/astrbot2github](https://github.com/lxfight/astrbot2github)
+2. 登录 [Deno Deploy](https://dash.deno.com/)，**New Project** → 选 GitHub 仓库
+3. **Entrypoint 必须选 `deno_index.ts`**（关键步骤）
+4. 部署完成后拿到形如 `https://<项目名>.deno.dev` 的地址
+5. 把该地址填到 AstrBot **设置 → 网络 → GitHub 加速地址**
+
+### 方式三：直接用 ZIP 安装（最省事）
+
+如果网络实在不通，可以让能上网的人**下载 zip 后发给你**，然后在
+**WebUI → 插件 → 从文件安装** 上传安装，完全绕过 GitHub。
+
+### ⚠️ 重要提醒
+
+**你浏览器能打开 GitHub，不代表 AstrBot 所在环境也能访问。**
+
+- AstrBot 在 **服务器 / Docker / 另一台机器** 上运行时，
+  要在**那台机器**上验证能否访问 `github.com`
+- 浏览器能访问 ≠ Docker 容器能访问（容器可能有独立网络配置）
+- 配置加速地址后，**务必重启 AstrBot 或重载插件** 才会生效
 
 ---
 
