@@ -9,7 +9,7 @@
   "rank_limit": {
     "description": "排行榜展示条数",
     "type": "int",
-    "hint": "「鉴毛」无参数时展示的热度榜条数，接口单页固定返回 10 条",
+    "hint": "「鉴毛」无参数时展示的热度榜条数，接口单页固定返回 10 条，因此最大为 10",
     "default": 10
   },
   "content_max_chars": {

@@ -1,7 +1,7 @@
 name: astrbot_plugin_deluxewiki
 display_name: DeluxeWiki 鉴毛
 desc: 查询 DeluxeBOT 每日鉴毛热度排行榜与个人排名，或随机抽取 DeluxeWiki 词条（带立绘）。
-version: v1.0.0
+version: v2.0.0
 author: cscbdd392
 repo: https://github.com/cscbdd392/astrbot_plugin_deluxewiki
 support_platforms:
