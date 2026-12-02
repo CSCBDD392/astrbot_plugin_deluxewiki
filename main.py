@@ -227,7 +227,7 @@ class DeluxeClient:
     PLUGIN_NAME,
     "cscbdd392",
     "DeluxeWiki 每日鉴毛热度查询与 Wiki 随机词条（本地缓存，一天只拉一次全量数据）",
-    "v2.0.0",
+    "v2.1.0",
 )
 class DeluxeWikiPlugin(Star):
     """DeluxeWiki 每日鉴毛 & Wiki 词条。"""
@@ -242,7 +242,7 @@ class DeluxeWikiPlugin(Star):
         self.data_dir = self._resolve_data_dir()
         self.store = DataStore(self.data_dir)
 
-        self.rank_limit = self._int_cfg("rank_limit", RANK_LIMIT, 1, RANK_LIMIT)
+        # 每页固定 10 条（与接口单页条数一致，群里也好读），不支持配置修改
         self.content_max_chars = self._int_cfg(
             "content_max_chars", CONTENT_MAX_CHARS, 80, 2000
         )
@@ -525,24 +525,78 @@ class DeluxeWikiPlugin(Star):
     # 格式化
     # ------------------------------------------------------------------
 
-    def _format_ranking(self) -> str:
+    def _format_ranking(
+        self, page: int = 1, page_size: int = RANK_LIMIT
+    ) -> str:
+        """格式化排行榜的某一页。
+
+        全量数据已在本地，翻页不会产生任何接口请求。
+        """
         if not self._heat_index:
             return MSG_CACHE_EMPTY
 
         ordered = sorted(self._heat_rank.items(), key=lambda kv: kv[1])
+        total = len(ordered)
+        total_pages = max(1, (total + page_size - 1) // page_size)
+        page = max(1, min(page, total_pages))
+
+        start = (page - 1) * page_size
+        chunk = ordered[start : start + page_size]
+
         medals = {1: "🥇", 2: "🥈", 3: "🥉"}
-        lines = [f"🐾 每日鉴毛 · 热度榜  {date.today():%m/%d}", ""]
-        for idx, (item_id, rank) in enumerate(ordered[: self.rank_limit], start=1):
+        header = f"🐾 每日鉴毛 · 热度榜  {date.today():%m/%d}"
+        if total_pages > 1:
+            header += f"  （第 {page}/{total_pages} 页）"
+        lines = [header, ""]
+
+        rank_no = start + 1
+        for item_id, rank in chunk:
             item = self._heat_index.get(item_id) or {}
             name = item.get("name") or "未知"
             heat = item.get("heat", 0)
             bili = item.get("bili")
-            prefix = medals.get(idx, f"{idx:>2}.")
+            # 前三名用奖牌；其余显示真实名次
+            prefix = medals.get(rank, f"{rank:>4}.")
             suffix = f"（B站：{bili}）" if bili else ""
             lines.append(f"{prefix} {name}  🔥{heat}{suffix}")
+            rank_no += 1
+
         lines.append("")
-        lines.append(f"共收录 {len(self._heat_index)} 位毛毛 · 发送「鉴毛 名字」查询")
+        nav = []
+        if page > 1:
+            nav.append(f"「鉴毛 第{page - 1}页」上一页")
+        if page < total_pages:
+            nav.append(f"「鉴毛 第{page + 1}页」下一页")
+        if nav:
+            lines.append(" · ".join(nav))
+        lines.append(
+            f"共收录 {total} 位毛毛 · 发送「鉴毛 名字」或「鉴毛 第N页」"
+        )
         return "\n".join(lines)
+
+    def _parse_page_query(self, query: str) -> Optional[int]:
+        """识别翻页参数：第N页 / N页 / 页N / pN。
+
+        只在明确表达"翻页"时才返回页码，避免把纯数字 ID 误判成页码。
+        """
+        text = query.strip().lower()
+        if not text:
+            return None
+        m = re.fullmatch(r"第?\s*(\d{1,4})\s*页", text)
+        if m:
+            return int(m.group(1))
+        m = re.fullmatch(r"页\s*(\d{1,4})", text)
+        if m:
+            return int(m.group(1))
+        m = re.fullmatch(r"p\s*(\d{1,4})", text)
+        if m:
+            return int(m.group(1))
+        return None
+
+    def _max_rank_page(self) -> int:
+        """当前数据下的最大页码，用于给用户可读的报错。"""
+        total = len(self._heat_index)
+        return max(1, (total + RANK_LIMIT - 1) // RANK_LIMIT)
 
     def _find_person(self, query: str) -> Optional[tuple[dict, int]]:
         """在本地缓存里查找：先按 ID，再按名字/别名/B站名。"""
@@ -645,14 +699,31 @@ class DeluxeWikiPlugin(Star):
                 return
 
             if not query:
-                yield event.plain_result(self._format_ranking())
+                yield event.plain_result(self._format_ranking(page=1))
+                return
+
+            # 翻页：鉴毛 第2页 / 鉴毛 2页 / 鉴毛 页2 / 鉴毛 p2
+            page = self._parse_page_query(query)
+            if page is not None:
+                max_page = self._max_rank_page()
+                if page < 1:
+                    yield event.plain_result("页码从 1 开始哦，发「鉴毛」看第一页。")
+                    return
+                if page > max_page:
+                    yield event.plain_result(
+                        f"总共只有 {max_page} 页（{len(self._heat_index)} 位毛毛），"
+                        f"没有第 {page} 页。"
+                    )
+                    return
+                yield event.plain_result(self._format_ranking(page=page))
                 return
 
             found = self._find_person(query)
             if found is None:
                 yield event.plain_result(
                     f"没有找到「{query}」。\n"
-                    f"可以试试名字、别名、B站ID，或直接发毛毛 ID。"
+                    f"可以试试名字、别名、B站ID，或直接发毛毛 ID。\n"
+                    f"想看榜单位置？发「鉴毛 第N页」逐页翻。"
                 )
                 return
             item, rank = found
@@ -668,7 +739,7 @@ class DeluxeWikiPlugin(Star):
             logger.error(f"[鉴毛] 网络错误：{type(exc).__name__}: {exc}")
             # 有本地缓存时不影响使用
             if self._heat_index:
-                yield event.plain_result(self._format_ranking())
+                yield event.plain_result(self._format_ranking(page=1))
             else:
                 yield event.plain_result(MSG_NETWORK_ERROR)
         except Exception as exc:  # noqa: BLE001
