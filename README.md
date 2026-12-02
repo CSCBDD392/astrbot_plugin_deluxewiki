@@ -11,6 +11,19 @@ AstrBot 插件：查询 [DeluxeBOT](https://deluxebot.wingmark.cn) 的**每日�
 > 支持平台：**仅 OneBot 11（aiocqhttp）**
 > 依赖：`httpx`、`Pillow`（Pillow 由 AstrBot 自带）
 
+### 兼容性
+
+| 项 | 要求 |
+| --- | --- |
+| **AstrBot** | **>= 4.13.0, < 5**（`metadata.yaml` 中已声明 `astrbot_version`） |
+| Python | >= 3.10 |
+| 外部程序 | 无 |
+
+**为什么最低是 4.13.0？**
+本插件用 `StarTools.get_data_dir()` 把缓存存到 `data/plugin_data/`，
+该接口的 `plugin_name` 参数签名从 **v4.13.0** 起才与现行版本一致。
+同时也需要 `AstrBotConfig`（插件配置注入）来读取 Dev Token。
+
 ---
 
 ## 一、安装

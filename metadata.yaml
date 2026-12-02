@@ -4,5 +4,7 @@ desc: 查询 DeluxeBOT 每日鉴毛热度排行榜与个人排名，或随机抽
 version: v2.0.0
 author: cscbdd392
 repo: https://github.com/cscbdd392/astrbot_plugin_deluxewiki
+astrbot_version: ">=4.13.0,<5"
+short_desc: 每日鉴毛热度榜与个人排名查询
 support_platforms:
   - aiocqhttp
